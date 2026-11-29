@@ -48,6 +48,11 @@ export const findUsersByPartialName = async (name: string) => {
   return response.data;
 };
 
+export const findUserById = async (id: string) => {
+  const response = await axiosWithCredentials.get(`${USERS_API}/${id}`);
+  return response.data;
+};
+
 export const findUsersForCourse = async (courseId: string) => {
   const response = await axios.get(`${HTTP_SERVER}/api/courses/${courseId}/users`);
   return response.data;

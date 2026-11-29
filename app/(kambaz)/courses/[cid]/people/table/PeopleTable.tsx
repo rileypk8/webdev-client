@@ -10,6 +10,7 @@ import {
 } from "../../../../account/AccountContext";
 import * as accountClient from "../../../../account/client";
 import * as coursesClient from "../../../client";
+import PeopleDetails from "./Details";
 
 // show only the date part of the ISO timestamp
 const formatDate = (value?: string) => value?.slice(0, 10) ?? "";
@@ -27,6 +28,8 @@ export default function PeopleTable({
   const { currentUser, setCurrentUser } = useAccountContext();
   const [user, setUser] = useState<User>(emptyUser);
   const [error, setError] = useState<string | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
+  const [showUserId, setShowUserId] = useState<string | null>(null);
   const canEdit = isFaculty(currentUser);
   const run = async (label: string, action: () => Promise<void>) => {
     try {
@@ -64,6 +67,15 @@ export default function PeopleTable({
     });
   return (
     <div id="wd-people-table" className="overflow-x-auto">
+      {showDetails && (
+        <PeopleDetails
+          uid={showUserId}
+          onClose={() => {
+            setShowDetails(false);
+            fetchUsers();
+          }}
+        />
+      )}
       {canEdit && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <input
@@ -125,8 +137,24 @@ export default function PeopleTable({
             <tr key={usr._id} className="odd:bg-neutral-50">
               <td className="wd-full-name p-2 text-nowrap">
                 <FaUserCircle className="me-2 inline align-middle text-3xl text-neutral-500" />
-                <span className="wd-first-name">{usr.firstName}</span>{" "}
-                <span className="wd-last-name">{usr.lastName}</span>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className="wd-user-details-link text-red-700 hover:underline"
+                    onClick={() => {
+                      setShowDetails(true);
+                      setShowUserId(usr._id);
+                    }}
+                  >
+                    <span className="wd-first-name">{usr.firstName}</span>{" "}
+                    <span className="wd-last-name">{usr.lastName}</span>
+                  </button>
+                ) : (
+                  <>
+                    <span className="wd-first-name">{usr.firstName}</span>{" "}
+                    <span className="wd-last-name">{usr.lastName}</span>
+                  </>
+                )}
               </td>
               <td className="wd-login-id p-2">{usr.loginId}</td>
               <td className="wd-section p-2">{usr.section}</td>
