@@ -38,6 +38,16 @@ export const findAllUsers = async () => {
   return response.data;
 };
 
+export const findUsersByRole = async (role: string) => {
+  const response = await axiosWithCredentials.get(USERS_API, { params: { role } });
+  return response.data;
+};
+
+export const findUsersByPartialName = async (name: string) => {
+  const response = await axiosWithCredentials.get(USERS_API, { params: { name } });
+  return response.data;
+};
+
 export const findUsersForCourse = async (courseId: string) => {
   const response = await axios.get(`${HTTP_SERVER}/api/courses/${courseId}/users`);
   return response.data;
