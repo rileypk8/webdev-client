@@ -31,6 +31,21 @@ export default function Users() {
       await fetchUsers();
     }
   };
+  const createUser = async () => {
+    await client.createUser({
+      firstName: "New",
+      lastName: `User ${users.length + 1}`,
+      username: `newuser${Date.now()}`,
+      password: "password123",
+      email: `email${users.length + 1}@neu.edu`,
+      section: "S101",
+      role: "STUDENT",
+    });
+    // refetch so the list respects the current filter
+    if (role) await filterUsersByRole(role);
+    else if (name) await filterUsersByName(name);
+    else await fetchUsers();
+  };
   useEffect(() => {
     client
       .findAllUsers()
@@ -40,6 +55,13 @@ export default function Users() {
   return (
     <div id="wd-users-screen">
       <h3 className="mb-3 text-lg font-bold">Users</h3>
+      <button
+        type="button"
+        onClick={createUser}
+        className="wd-add-people float-end rounded bg-red-600 px-3 py-1 text-sm text-white"
+      >
+        + Users
+      </button>
       <input
         className="wd-filter-by-name me-2 mb-2 w-1/4 rounded border border-neutral-300 px-2 py-1"
         placeholder="Search people"
