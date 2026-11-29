@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useAccountContext } from "./AccountContext";
+import { isAdmin, useAccountContext } from "./AccountContext";
 
 export default function AccountNavigation() {
   const { currentUser } = useAccountContext();
   const links = currentUser
-    ? (["profile"] as const)
+    ? isAdmin(currentUser)
+      ? (["profile", "users"] as const)
+      : (["profile"] as const)
     : (["signin", "signup"] as const);
   return (
     <div id="wd-account-navigation" className="flex flex-col w-32 gap-1">
@@ -20,7 +22,9 @@ export default function AccountNavigation() {
             ? "Signin"
             : link === "signup"
               ? "Signup"
-              : "Profile"}
+              : link === "users"
+                ? "Users"
+                : "Profile"}
         </Link>
       ))}
     </div>

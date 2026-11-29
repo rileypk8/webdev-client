@@ -33,6 +33,11 @@ export const signout = async () => {
   return response.data;
 };
 
+export const findAllUsers = async () => {
+  const response = await axiosWithCredentials.get(USERS_API);
+  return response.data;
+};
+
 export const findUsersForCourse = async (courseId: string) => {
   const response = await axios.get(`${HTTP_SERVER}/api/courses/${courseId}/users`);
   return response.data;

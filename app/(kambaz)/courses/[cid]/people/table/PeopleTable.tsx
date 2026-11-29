@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FaUserCircle } from "react-icons/fa";
 import {
   emptyUser,
@@ -11,22 +11,27 @@ import {
 import * as accountClient from "../../../../account/client";
 import * as coursesClient from "../../../client";
 
-export default function PeopleTable({ cid }: { cid: string }) {
+// show only the date part of the ISO timestamp
+const formatDate = (value?: string) => value?.slice(0, 10) ?? "";
+
+// the parent loads the users. with a cid, added users are enrolled in that course
+export default function PeopleTable({
+  users = [],
+  fetchUsers,
+  cid,
+}: {
+  users?: User[];
+  fetchUsers: () => Promise<void>;
+  cid?: string;
+}) {
   const { currentUser, setCurrentUser } = useAccountContext();
-  // the course's enrolled users, read from the server
-  const [enrolled, setEnrolled] = useState<User[]>([]);
   const [user, setUser] = useState<User>(emptyUser);
   const [error, setError] = useState<string | null>(null);
   const canEdit = isFaculty(currentUser);
-  useEffect(() => {
-    const load = async () => {
-      setEnrolled(await accountClient.findUsersForCourse(cid));
-    };
-    load().catch((e) => console.error("Unable to load people", e));
-  }, [cid]);
   const run = async (label: string, action: () => Promise<void>) => {
     try {
       await action();
+      await fetchUsers();
       setUser(emptyUser);
       setError(null);
     } catch (e) {
@@ -39,20 +44,22 @@ export default function PeopleTable({ cid }: { cid: string }) {
       // the server assigns the _id
       const { _id, ...draft } = user;
       void _id;
-      const newUser: User = await accountClient.createUser(draft);
-      await coursesClient.enrollIntoCourse(newUser._id, cid);
-      setEnrolled([...enrolled, newUser]);
+      // Mongo requires username and password
+      const newUser: User = await accountClient.createUser({
+        ...draft,
+        username: `newuser${Date.now()}`,
+        password: "password123",
+      });
+      if (cid) await coursesClient.enrollIntoCourse(newUser._id, cid);
     });
   const saveUser = () =>
     run("update the user", async () => {
       const saved: User = await accountClient.updateUser(user);
-      setEnrolled(enrolled.map((u) => (u._id === saved._id ? saved : u)));
       if (currentUser?._id === saved._id) setCurrentUser(saved);
     });
   const removeUser = (userId: string) =>
     run("delete the user", async () => {
       await accountClient.deleteUser(userId);
-      setEnrolled(enrolled.filter((u) => u._id !== userId));
       if (currentUser?._id === userId) setCurrentUser(null);
     });
   return (
@@ -114,7 +121,7 @@ export default function PeopleTable({ cid }: { cid: string }) {
           </tr>
         </thead>
         <tbody>
-          {enrolled.map((usr) => (
+          {users.map((usr) => (
             <tr key={usr._id} className="odd:bg-neutral-50">
               <td className="wd-full-name p-2 text-nowrap">
                 <FaUserCircle className="me-2 inline align-middle text-3xl text-neutral-500" />
@@ -124,7 +131,7 @@ export default function PeopleTable({ cid }: { cid: string }) {
               <td className="wd-login-id p-2">{usr.loginId}</td>
               <td className="wd-section p-2">{usr.section}</td>
               <td className="wd-role p-2">{usr.role}</td>
-              <td className="wd-last-activity p-2">{usr.lastActivity}</td>
+              <td className="wd-last-activity p-2">{formatDate(usr.lastActivity)}</td>
               <td className="wd-total-activity p-2">{usr.totalActivity}</td>
               {canEdit && (
                 <td className="p-2 text-nowrap">
