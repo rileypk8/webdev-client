@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import PeopleTable from "./PeopleTable";
 import type { User } from "../../../../account/AccountContext";
-import * as accountClient from "../../../../account/client";
+import * as client from "../../../client";
 
 export default function PeopleTablePage({
   params,
@@ -13,10 +13,10 @@ export default function PeopleTablePage({
   const { cid } = use(params);
   const [users, setUsers] = useState<User[]>([]);
   const fetchUsers = useCallback(async () => {
-    setUsers(await accountClient.findUsersForCourse(cid));
+    setUsers(await client.findUsersForCourse(cid));
   }, [cid]);
   useEffect(() => {
-    accountClient
+    client
       .findUsersForCourse(cid)
       .then(setUsers)
       .catch((e) => console.error("Unable to load people", e));
