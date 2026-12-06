@@ -9,9 +9,9 @@ export type Assignment = (typeof assignmentsJson)[number] & {
 
 export const emptyAssignment: Assignment = {
   _id: "new",
-  title: "New Assignment",
+  title: "",
   course: "",
-  description: "New Description",
+  description: "",
   points: 100,
   due: "2026-12-15",
   available: "2026-12-01",

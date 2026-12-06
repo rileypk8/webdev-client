@@ -78,6 +78,7 @@ export default function AssignmentEditor() {
         <input
           id="wd-name"
           value={assignment.title}
+          placeholder="New Assignment"
           onChange={(e) => setAssignment({ ...assignment, title: e.target.value })}
           className="border rounded px-2 py-1"
         />
@@ -89,6 +90,7 @@ export default function AssignmentEditor() {
         id="wd-description"
         className="border rounded px-2 py-1 h-32"
         value={assignment.description}
+        placeholder="New Description"
         onChange={(e) =>
           setAssignment({ ...assignment, description: e.target.value })
         }
@@ -249,7 +251,8 @@ export default function AssignmentEditor() {
             type="button"
             onClick={save}
             id="wd-save"
-            className="bg-red-700 text-white rounded px-4 py-2 text-sm"
+            disabled={!assignment.title.trim()}
+            className="bg-red-700 text-white rounded px-4 py-2 text-sm disabled:opacity-50"
           >
             Save
           </button>
