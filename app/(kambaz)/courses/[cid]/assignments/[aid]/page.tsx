@@ -20,6 +20,7 @@ export default function AssignmentEditor() {
   const findAssignment = useAssignmentsStore((state) => state.findAssignment);
   const addAssignment = useAssignmentsStore((state) => state.addAssignment);
   const updateAssignment = useAssignmentsStore((state) => state.updateAssignment);
+  const setAssignments = useAssignmentsStore((state) => state.setAssignments);
   const [assignment, setAssignment] = useState<Assignment | null>(() =>
     isNew
       ? { ...emptyAssignment, course: courseId }
@@ -31,12 +32,13 @@ export default function AssignmentEditor() {
     const load = async () => {
       const assignments: Assignment[] =
         await client.findAssignmentsForCourse(courseId);
+      setAssignments(assignments);
       const found = assignments.find((a) => a._id === assignmentId);
       if (found) setAssignment(found);
       else router.push(`/courses/${courseId}/assignments`);
     };
     load().catch((e) => console.error("Unable to load assignment", e));
-  }, [isNew, courseId, assignmentId, router]);
+  }, [isNew, courseId, assignmentId, router, setAssignments]);
   const [error, setError] = useState<string | null>(null);
   const backToList = () => router.push(`/courses/${courseId}/assignments`);
   const save = async () => {
