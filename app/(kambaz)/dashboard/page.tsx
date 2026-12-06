@@ -48,6 +48,7 @@ export default function Dashboard() {
     load();
   }, [currentUser, showAllCourses, setCourses]);
   const [course, setCourse] = useState<Course>(emptyCourse);
+  const courseIncomplete = !course.name.trim() || !course.number.trim();
 
   const onUpdateCourse = async () => {
     try {
@@ -129,16 +130,18 @@ export default function Dashboard() {
         New Course
         <button
           type="button"
-          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
           id="wd-add-new-course-click"
+          disabled={courseIncomplete}
           onClick={onAddCourse}
         >
           Add
         </button>
         <button
           type="button"
-          className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+          className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium disabled:opacity-50"
           id="wd-update-course-click"
+          disabled={courseIncomplete}
           onClick={onUpdateCourse}
         >
           Update
@@ -155,6 +158,7 @@ export default function Dashboard() {
       <input
         className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
         value={course.name}
+        placeholder="New Course"
         onChange={(e) => setCourse({ ...course, name: e.target.value })}
         id="wd-course-name"
       />
@@ -162,12 +166,14 @@ export default function Dashboard() {
         className="mb-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
         rows={3}
         value={course.description}
+        placeholder="New Description"
         onChange={(e) => setCourse({ ...course, description: e.target.value })}
         id="wd-course-description"
       />
       <input
         className="mb-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
         value={course.number}
+        placeholder="New Number"
         onChange={(e) => setCourse({ ...course, number: e.target.value })}
         id="wd-course-number"
       />

@@ -7,13 +7,13 @@ export type Course = (typeof coursesJson)[number];
 
 const emptyCourse: Course = {
   _id: "0",
-  name: "New Course",
-  number: "New Number",
+  name: "",
+  number: "",
   startDate: "2026-09-10",
   endDate: "2026-12-15",
   department: "D123",
   credits: 4,
-  description: "New Description",
+  description: "",
   image: "/images/default.jpg",
   term: "Fall 2026",
 };
