@@ -27,6 +27,7 @@ export default function PeopleTable({
 }) {
   const { currentUser, setCurrentUser } = useAccountContext();
   const [user, setUser] = useState<User>(emptyUser);
+  const nameIncomplete = !user.firstName.trim() || !user.lastName.trim();
   const [error, setError] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [showUserId, setShowUserId] = useState<string | null>(null);
@@ -95,7 +96,8 @@ export default function PeopleTable({
           <button
             id="wd-add-user-click"
             type="button"
-            className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+            disabled={nameIncomplete}
+            className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
             onClick={addUser}
           >
             Add
@@ -104,7 +106,7 @@ export default function PeopleTable({
             id="wd-update-user-click"
             type="button"
             // nothing to update until Edit fills the form
-            disabled={user._id === emptyUser._id}
+            disabled={user._id === emptyUser._id || nameIncomplete}
             className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium disabled:opacity-50"
             onClick={saveUser}
           >
