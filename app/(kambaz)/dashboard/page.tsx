@@ -110,7 +110,7 @@ export default function Dashboard() {
 
   return (
     <div id="wd-dashboard">
-      <div className="flex items-center justify-between">
+      <div className="flex max-w-xl items-center justify-between">
         <h1 id="wd-dashboard-title" className="text-2xl font-bold">
           Dashboard
         </h1>
