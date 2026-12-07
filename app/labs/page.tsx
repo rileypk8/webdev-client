@@ -51,7 +51,7 @@ export default function Labs() {
           Node Server on Render
         </a>
       </p>
-      <p>Cait Riley Jackson</p>
+      <p>Cait Riley Jackson, SEC 09</p>
     </div>
   );
 }
