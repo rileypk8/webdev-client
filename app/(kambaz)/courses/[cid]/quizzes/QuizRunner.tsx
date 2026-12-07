@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Quiz } from "../../../store/quizzesStore";
+import type { Choice, Quiz } from "../../../store/quizzesStore";
+
+const shuffled = <T,>(items: T[]) => {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
 
 export default function QuizRunner({
   quiz,
@@ -15,6 +24,14 @@ export default function QuizRunner({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const questions = quiz.questions;
+  // each attempt gets its own order of choices
+  const [choiceOrder] = useState(() => {
+    const order: Record<string, Choice[]> = {};
+    for (const q of quiz.questions) {
+      order[q._id] = quiz.shuffleAnswers ? shuffled(q.choices) : q.choices;
+    }
+    return order;
+  });
   const shown = quiz.oneQuestionAtATime ? questions.slice(index, index + 1) : questions;
   // a locked question can't be revisited once the student moves on
   const locked = quiz.oneQuestionAtATime && quiz.lockQuestionsAfterAnswering;
@@ -92,7 +109,7 @@ export default function QuizRunner({
               <div dangerouslySetInnerHTML={{ __html: question.question }} />
               <div className="mt-3 flex flex-col gap-2">
                 {question.type === "MULTIPLE_CHOICE" &&
-                  question.choices.map((c) => (
+                  choiceOrder[question._id].map((c) => (
                     <label key={c._id} className="flex items-center gap-2">
                       <input
                         type="radio"
