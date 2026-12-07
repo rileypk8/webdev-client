@@ -22,6 +22,7 @@ const yesNo = (value: boolean) => (value ? "Yes" : "No");
 
 export default function QuizDetails() {
   const { cid, qid } = useParams();
+  const upsertQuiz = useQuizzesStore((state) => state.upsertQuiz);
   const courseId = String(cid);
   const quizId = String(qid);
   const { currentUser } = useAccountContext();
@@ -45,12 +46,15 @@ export default function QuizDetails() {
   useEffect(() => {
     client
       .findQuizById(quizId)
-      .then(setQuiz)
+      .then((loaded) => {
+        setQuiz(loaded);
+        upsertQuiz(loaded);
+      })
       .catch((e) => {
         console.error("Unable to load quiz", e);
         setError(quizErrorMessage(e));
       });
-  }, [quizId]);
+  }, [quizId, upsertQuiz]);
 
   const onTogglePublish = async () => {
     if (!quiz) return;

@@ -5,12 +5,14 @@ import { useParams, useRouter } from "next/navigation";
 import QuizRunner from "../../QuizRunner";
 import { canGrade, useAccountContext } from "../../../../../account/AccountContext";
 import type { Quiz } from "../../../../../store/quizzesStore";
+import { useQuizzesStore } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
 import { attemptsAllowed, availability } from "../../quizUtils";
 import QuizError, { quizErrorMessage } from "../../QuizError";
 
 export default function TakeQuiz() {
   const { cid, qid } = useParams();
+  const upsertQuiz = useQuizzesStore((state) => state.upsertQuiz);
   const quizId = String(qid);
   const details = `/courses/${cid}/quizzes/${quizId}`;
   const router = useRouter();
@@ -51,13 +53,14 @@ export default function TakeQuiz() {
         return;
       }
       setQuiz(loaded);
+      upsertQuiz(loaded);
       if (!loaded.hasAccessCode) await begin("");
     };
     load().catch((e) => {
       console.error("Unable to load quiz", e);
       setError(quizErrorMessage(e));
     });
-  }, [quizId, details, router, begin]);
+  }, [quizId, details, router, begin, upsertQuiz]);
 
   if (error) return <QuizError courseId={String(cid)} message={error} />;
   if (!currentUser || canGrade(currentUser)) return null;

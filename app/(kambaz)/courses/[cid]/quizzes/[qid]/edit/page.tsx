@@ -21,6 +21,7 @@ const field = "border rounded px-2 py-1";
 
 export default function QuizEditor() {
   const { cid, qid } = useParams();
+  const upsertQuiz = useQuizzesStore((state) => state.upsertQuiz);
   const courseId = String(cid);
   const quizId = String(qid);
   const router = useRouter();
@@ -38,12 +39,15 @@ export default function QuizEditor() {
   useEffect(() => {
     client
       .findQuizById(quizId)
-      .then(setQuiz)
+      .then((loaded) => {
+        setQuiz(loaded);
+        upsertQuiz(loaded);
+      })
       .catch((e) => {
         console.error("Unable to load quiz", e);
         setError(quizErrorMessage(e));
       });
-  }, [quizId]);
+  }, [quizId, upsertQuiz]);
 
   const backToList = () => router.push(`/courses/${courseId}/quizzes`);
   const save = async (publish: boolean) => {

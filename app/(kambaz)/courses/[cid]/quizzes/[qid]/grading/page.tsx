@@ -7,11 +7,13 @@ import QuizError, { quizErrorMessage } from "../../QuizError";
 import QuizResults from "../../QuizResults";
 import { canGrade, useAccountContext } from "../../../../../account/AccountContext";
 import type { Attempt, Quiz, Solutions } from "../../../../../store/quizzesStore";
+import { useQuizzesStore } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
 import { formatDate, totalPoints } from "../../quizUtils";
 
 export default function GradeAttempts() {
   const { cid, qid } = useParams();
+  const upsertQuiz = useQuizzesStore((state) => state.upsertQuiz);
   const quizId = String(qid);
   const { currentUser } = useAccountContext();
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -27,6 +29,7 @@ export default function GradeAttempts() {
         client.findAttemptsForQuiz(quizId),
       ]);
       setQuiz(loaded);
+      upsertQuiz(loaded);
       setStudents(attempts.students);
       setSolutions(attempts.solutions);
     };
@@ -34,7 +37,7 @@ export default function GradeAttempts() {
       console.error("Unable to load attempts", e);
       setError(quizErrorMessage(e));
     });
-  }, [quizId]);
+  }, [quizId, upsertQuiz]);
 
   const onPoints = async (attempt: Attempt, questionId: string, points: number | null) => {
     try {

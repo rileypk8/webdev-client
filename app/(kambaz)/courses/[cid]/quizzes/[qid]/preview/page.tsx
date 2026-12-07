@@ -7,11 +7,13 @@ import QuizRunner from "../../QuizRunner";
 import QuizResults from "../../QuizResults";
 import { canGrade, isFaculty, useAccountContext } from "../../../../../account/AccountContext";
 import type { GradedAttempt, Quiz, Solutions } from "../../../../../store/quizzesStore";
+import { useQuizzesStore } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
 import QuizError, { quizErrorMessage } from "../../QuizError";
 
 export default function QuizPreview() {
   const { cid, qid } = useParams();
+  const upsertQuiz = useQuizzesStore((state) => state.upsertQuiz);
   const quizId = String(qid);
   const { currentUser } = useAccountContext();
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -22,12 +24,15 @@ export default function QuizPreview() {
   useEffect(() => {
     client
       .findQuizById(quizId)
-      .then(setQuiz)
+      .then((loaded) => {
+        setQuiz(loaded);
+        upsertQuiz(loaded);
+      })
       .catch((e) => {
         console.error("Unable to load quiz", e);
         setError(quizErrorMessage(e));
       });
-  }, [quizId]);
+  }, [quizId, upsertQuiz]);
 
   if (!canGrade(currentUser)) return null;
   if (error) return <QuizError courseId={String(cid)} message={error} />;

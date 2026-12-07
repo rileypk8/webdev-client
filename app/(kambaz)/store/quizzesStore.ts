@@ -73,6 +73,8 @@ type QuizzesStore = {
   addQuiz: (quiz: Quiz) => void;
   deleteQuiz: (quizId: string) => void;
   updateQuiz: (quiz: Quiz) => void;
+  // adds the quiz, or replaces the cached copy
+  upsertQuiz: (quiz: Quiz) => void;
   findQuiz: (quizId: string) => Quiz | undefined;
 };
 
@@ -87,6 +89,12 @@ export const useQuizzesStore = create<QuizzesStore>((set, get) => ({
   updateQuiz: (quiz) =>
     set((state) => ({
       quizzes: state.quizzes.map((q) => (q._id === quiz._id ? quiz : q)),
+    })),
+  upsertQuiz: (quiz) =>
+    set((state) => ({
+      quizzes: state.quizzes.some((q) => q._id === quiz._id)
+        ? state.quizzes.map((q) => (q._id === quiz._id ? quiz : q))
+        : [...state.quizzes, quiz],
     })),
   findQuiz: (quizId) => get().quizzes.find((q) => q._id === quizId),
 }));
