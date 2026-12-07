@@ -164,7 +164,7 @@ export default function QuizEditor() {
           </select>
           {label("wd-quiz-shuffle", "Shuffle Answers")}
           {yesNo("wd-quiz-shuffle", "shuffleAnswers")}
-          {label("wd-quiz-time-limit", "Time Limit (minutes)")}
+          {label("wd-quiz-time-limit", "Time Limit (minutes, 0 for none)")}
           <input
             id="wd-quiz-time-limit"
             type="number"

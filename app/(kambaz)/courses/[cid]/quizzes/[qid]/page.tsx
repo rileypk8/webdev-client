@@ -71,7 +71,7 @@ export default function QuizDetails() {
     ["Points", String(totalPoints(quiz))],
     ["Assignment Group", ASSIGNMENT_GROUPS[quiz.assignmentGroup]],
     ["Shuffle Answers", yesNo(quiz.shuffleAnswers)],
-    ["Time Limit", `${quiz.timeLimit} Minutes`],
+    ["Time Limit", quiz.timeLimit > 0 ? `${quiz.timeLimit} Minutes` : "No limit"],
     ["Multiple Attempts", yesNo(quiz.multipleAttempts)],
     ...(quiz.multipleAttempts
       ? ([["How Many Attempts", String(quiz.howManyAttempts)]] as [string, string][])

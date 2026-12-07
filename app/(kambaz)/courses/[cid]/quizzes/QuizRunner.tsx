@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Quiz } from "../../../store/quizzesStore";
 
 export default function QuizRunner({
@@ -19,16 +19,43 @@ export default function QuizRunner({
   // a locked question can't be revisited once the student moves on
   const locked = quiz.oneQuestionAtATime && quiz.lockQuestionsAfterAnswering;
 
+  // time limit in minutes; 0 means no limit
+  const [deadline] = useState(() => Date.now() + quiz.timeLimit * 60000);
+  const [remaining, setRemaining] = useState(Math.ceil(quiz.timeLimit * 60));
+  const [timeUp, setTimeUp] = useState(false);
+  const submitted = useRef(false);
+
   const submit = async () => {
+    if (submitted.current) return;
+    submitted.current = true;
     setSubmitting(true);
     try {
       await onSubmit(answers);
     } catch (e) {
       console.error("Unable to submit quiz", e);
       setError("Unable to submit the quiz.");
+      submitted.current = false;
       setSubmitting(false);
     }
   };
+  // the timer calls the latest submit
+  const submitRef = useRef(submit);
+  useEffect(() => {
+    submitRef.current = submit;
+  });
+  useEffect(() => {
+    if (quiz.timeLimit <= 0) return;
+    const tick = setInterval(() => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setRemaining(left);
+      if (left === 0) {
+        clearInterval(tick);
+        setTimeUp(true);
+        submitRef.current();
+      }
+    }, 500);
+    return () => clearInterval(tick);
+  }, [deadline, quiz.timeLimit]);
 
   if (questions.length === 0) {
     return <p className="text-gray-500">This quiz has no questions.</p>;
@@ -36,6 +63,17 @@ export default function QuizRunner({
 
   return (
     <div className="wd-quiz-runner flex flex-col gap-4">
+      {quiz.timeLimit > 0 && (
+        <p
+          className={`wd-timer sticky top-0 z-10 rounded border px-3 py-2 text-sm font-semibold ${
+            remaining <= 30 ? "border-red-300 bg-red-50 text-red-800" : "bg-white"
+          }`}
+        >
+          {timeUp
+            ? "Time's up: submitting your answers…"
+            : `Time remaining: ${String(Math.floor(remaining / 60)).padStart(2, "0")}:${String(remaining % 60).padStart(2, "0")}`}
+        </p>
+      )}
       {locked && (
         <p className="wd-lock-note rounded bg-yellow-50 px-3 py-2 text-sm text-yellow-900">
           Questions lock once you move on: you can&rsquo;t go back to change an answer.
