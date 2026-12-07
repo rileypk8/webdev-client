@@ -51,7 +51,7 @@ export default function QuestionsEditor({
                     </li>
                   ))}
                 {q.type === "TRUE_FALSE" && <li className="font-semibold text-green-700">✓ {q.correctAnswer ? "True" : "False"}</li>}
-                {q.type === "FILL_IN_BLANK" && <li className="font-semibold text-green-700">✓ {q.possibleAnswers.join(" / ")}</li>}
+                {q.type === "FILL_IN_BLANK" && <li className="font-semibold text-green-700">✓ {(q.possibleAnswers ?? []).join(" / ")}</li>}
               </ul>
             </div>
             <div className="flex gap-3">

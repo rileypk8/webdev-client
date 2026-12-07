@@ -1,14 +1,14 @@
-import type { GradedAttempt, Quiz } from "../../../store/quizzesStore";
-import { answerText, correctText, totalPoints } from "./quizUtils";
+import type { GradedAttempt, Quiz, Solutions } from "../../../store/quizzesStore";
+import { answerText, totalPoints } from "./quizUtils";
 
 export default function QuizResults({
   quiz,
   result,
-  showCorrect,
+  solutions,
 }: {
   quiz: Quiz;
   result: GradedAttempt;
-  showCorrect: boolean;
+  solutions: Solutions;
 }) {
   return (
     <div className="wd-quiz-results flex flex-col gap-3">
@@ -35,9 +35,9 @@ export default function QuizResults({
             <p className="mt-1 text-sm">
               Your answer: <b>{answerText(question, entry?.answer ?? "")}</b>
             </p>
-            {showCorrect && !correct && (
+            {solutions && !correct && (
               <p className="text-sm">
-                Correct answer: <b>{correctText(question)}</b>
+                Correct answer: <b>{solutions[question._id]}</b>
               </p>
             )}
           </div>

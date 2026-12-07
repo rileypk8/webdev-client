@@ -4,7 +4,8 @@ import { create } from "zustand";
 
 export type QuestionType = "MULTIPLE_CHOICE" | "TRUE_FALSE" | "FILL_IN_BLANK";
 
-export type Choice = { _id: string; text: string; correct: boolean };
+// students get questions without the correct answers
+export type Choice = { _id: string; text: string; correct?: boolean };
 
 export type Question = {
   _id: string;
@@ -13,8 +14,8 @@ export type Question = {
   points: number;
   question: string;
   choices: Choice[];
-  correctAnswer: boolean;
-  possibleAnswers: string[];
+  correctAnswer?: boolean;
+  possibleAnswers?: string[];
 };
 
 export type Quiz = {
@@ -34,7 +35,8 @@ export type Quiz = {
     | "AFTER_LAST_ATTEMPT"
     | "AFTER_DUE_DATE"
     | "NEVER";
-  accessCode: string;
+  accessCode?: string;
+  hasAccessCode?: boolean;
   oneQuestionAtATime: boolean;
   webcamRequired: boolean;
   lockQuestionsAfterAnswering: boolean;
@@ -55,6 +57,9 @@ export type Attempt = {
 };
 
 export type GradedAttempt = Pick<Attempt, "score" | "answers">;
+
+// the correct answer of each question as text, when the student may see it
+export type Solutions = Record<string, string> | null;
 
 type QuizzesStore = {
   quizzes: Quiz[];

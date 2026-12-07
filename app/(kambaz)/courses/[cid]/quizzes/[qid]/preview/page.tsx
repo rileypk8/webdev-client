@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import QuizRunner from "../../QuizRunner";
 import QuizResults from "../../QuizResults";
 import { isFaculty, useAccountContext } from "../../../../../account/AccountContext";
-import type { GradedAttempt, Quiz } from "../../../../../store/quizzesStore";
+import type { GradedAttempt, Quiz, Solutions } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
 import QuizError, { quizErrorMessage } from "../../QuizError";
 
@@ -15,7 +15,7 @@ export default function QuizPreview() {
   const quizId = String(qid);
   const { currentUser } = useAccountContext();
   const [quiz, setQuiz] = useState<Quiz | null>(null);
-  const [result, setResult] = useState<GradedAttempt | null>(null);
+  const [result, setResult] = useState<(GradedAttempt & { solutions: Solutions }) | null>(null);
   // changing the key starts the quiz over
   const [run, setRun] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export default function QuizPreview() {
       <div className="mb-3" dangerouslySetInnerHTML={{ __html: quiz.description }} />
       {result ? (
         <>
-          <QuizResults quiz={quiz} result={result} showCorrect />
+          <QuizResults quiz={quiz} result={result} solutions={result.solutions} />
           <button
             type="button"
             className="mt-3 rounded border px-3 py-1 text-sm"

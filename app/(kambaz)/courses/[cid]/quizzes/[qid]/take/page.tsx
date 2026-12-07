@@ -17,8 +17,8 @@ export default function TakeQuiz() {
   const { currentUser } = useAccountContext();
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [code, setCode] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
-  const [codeError, setCodeError] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // faculty preview a quiz instead of taking it
   useEffect(() => {
@@ -40,7 +40,11 @@ export default function TakeQuiz() {
         return;
       }
       setQuiz(loaded);
-      setUnlocked(!loaded.accessCode);
+      // the server checks the access code and starts the clock
+      if (!loaded.hasAccessCode) {
+        await client.startAttempt(quizId, "");
+        setStarted(true);
+      }
     };
     load().catch((e) => {
       console.error("Unable to load quiz", e);
@@ -52,7 +56,7 @@ export default function TakeQuiz() {
   if (!currentUser || isFaculty(currentUser)) return null;
   if (!quiz) return null;
 
-  if (!unlocked) {
+  if (!started) {
     return (
       <div id="wd-quiz-access" className="flex max-w-xs flex-col gap-2">
         <h2 className="text-xl font-bold">{quiz.title}</h2>
@@ -66,14 +70,18 @@ export default function TakeQuiz() {
           value={code}
           onChange={(e) => setCode(e.target.value)}
         />
-        {codeError && <p className="text-sm text-red-700">Wrong access code.</p>}
+        {codeError && <p className="text-sm text-red-700">{codeError}</p>}
         <button
           type="button"
           id="wd-access-submit"
           className="rounded bg-red-700 px-3 py-1 text-sm text-white"
-          onClick={() => {
-            if (code === quiz.accessCode) setUnlocked(true);
-            else setCodeError(true);
+          onClick={async () => {
+            try {
+              await client.startAttempt(quizId, code);
+              setStarted(true);
+            } catch {
+              setCodeError("Wrong access code.");
+            }
           }}
         >
           Start
@@ -89,7 +97,7 @@ export default function TakeQuiz() {
       <QuizRunner
         quiz={quiz}
         onSubmit={async (answers) => {
-          await client.submitAttempt(quizId, answers, code);
+          await client.submitAttempt(quizId, answers);
           router.push(details);
         }}
       />

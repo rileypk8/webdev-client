@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { isFaculty, useAccountContext } from "../../../../account/AccountContext";
-import { useQuizzesStore, type Attempt, type Quiz } from "../../../../store/quizzesStore";
+import { useQuizzesStore, type Attempt, type Quiz, type Solutions } from "../../../../store/quizzesStore";
 import QuizResults from "../QuizResults";
 import QuizError, { quizErrorMessage } from "../QuizError";
 import * as client from "../client";
@@ -14,7 +14,6 @@ import {
   SHOW_ANSWERS,
   attemptsAllowed,
   availability,
-  canShowCorrect,
   formatDate,
   totalPoints,
 } from "../quizUtils";
@@ -31,7 +30,7 @@ export default function QuizDetails() {
   const [quiz, setQuiz] = useState<Quiz | null>(
     () => useQuizzesStore.getState().findQuiz(quizId) ?? null,
   );
-  const [attempts, setAttempts] = useState<{ count: number; latest: Attempt | null } | null>(null);
+  const [attempts, setAttempts] = useState<{ count: number; latest: Attempt | null; solutions: Solutions } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!currentUser || isFaculty(currentUser)) return;
@@ -77,7 +76,8 @@ export default function QuizDetails() {
       ? ([["How Many Attempts", String(quiz.howManyAttempts)]] as [string, string][])
       : []),
     ["Show Correct Answers", SHOW_ANSWERS[quiz.showCorrectAnswers]],
-    ["Access Code", quiz.accessCode || "None"],
+    // students only learn whether there is one
+    ["Access Code", quiz.accessCode || (quiz.hasAccessCode ? "Required" : "None")],
     ["One Question at a Time", yesNo(quiz.oneQuestionAtATime)],
     ["Webcam Required", yesNo(quiz.webcamRequired)],
     ["Lock Questions After Answering", yesNo(quiz.lockQuestionsAfterAnswering)],
@@ -162,7 +162,7 @@ export default function QuizDetails() {
           <QuizResults
             quiz={quiz}
             result={attempts.latest}
-            showCorrect={canShowCorrect(quiz, attempts.count)}
+            solutions={attempts.solutions}
           />
         </div>
       )}

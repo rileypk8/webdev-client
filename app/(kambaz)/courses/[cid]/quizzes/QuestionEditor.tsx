@@ -19,7 +19,10 @@ const newChoice = (correct = false): Choice => ({
   correct,
 });
 
-export const newQuestion = (): Question => ({
+// the editor always has the full question
+type Draft = Question & { possibleAnswers: string[] };
+
+export const newQuestion = (): Draft => ({
   _id: crypto.randomUUID(),
   type: "MULTIPLE_CHOICE",
   title: "New Question",
@@ -45,8 +48,11 @@ export default function QuestionEditor({
   onSave: (question: Question) => void;
   onCancel: () => void;
 }) {
-  const [q, setQ] = useState(question);
-  const set = (changes: Partial<Question>) => setQ({ ...q, ...changes });
+  const [q, setQ] = useState<Draft>({
+    ...question,
+    possibleAnswers: question.possibleAnswers ?? [],
+  });
+  const set = (changes: Partial<Draft>) => setQ({ ...q, ...changes });
   const answers = q.possibleAnswers.filter((a) => a.trim());
   const valid =
     !!q.title.trim() &&
