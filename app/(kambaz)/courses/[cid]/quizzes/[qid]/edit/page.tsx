@@ -103,7 +103,10 @@ export default function QuizEditor() {
             key={t}
             type="button"
             id={`wd-quiz-tab-${t}`}
-            onClick={() => setTab(t)}
+            onClick={() => {
+              setTab(t);
+              window.history.replaceState(null, "", `?tab=${t}`);
+            }}
             className={`px-4 py-2 text-sm capitalize ${
               tab === t ? "border border-b-white" : "text-red-700"
             }`}
