@@ -7,6 +7,7 @@ import { isFaculty, useAccountContext } from "../../../../../account/AccountCont
 import type { Quiz } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
 import { attemptsAllowed, availability } from "../../quizUtils";
+import QuizError, { quizErrorMessage } from "../../QuizError";
 
 export default function TakeQuiz() {
   const { cid, qid } = useParams();
@@ -19,6 +20,10 @@ export default function TakeQuiz() {
   const [unlocked, setUnlocked] = useState(false);
   const [codeError, setCodeError] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // faculty preview a quiz instead of taking it
+  useEffect(() => {
+    if (isFaculty(currentUser)) router.replace(`${details}/preview`);
+  }, [currentUser, details, router]);
   useEffect(() => {
     const load = async () => {
       const [loaded, attempts] = await Promise.all([
@@ -39,12 +44,12 @@ export default function TakeQuiz() {
     };
     load().catch((e) => {
       console.error("Unable to load quiz", e);
-      setError("Unable to load the quiz.");
+      setError(quizErrorMessage(e));
     });
   }, [quizId, details, router]);
 
+  if (error) return <QuizError courseId={String(cid)} message={error} />;
   if (!currentUser || isFaculty(currentUser)) return null;
-  if (error) return <p className="rounded bg-red-100 px-3 py-2 text-sm text-red-800">{error}</p>;
   if (!quiz) return null;
 
   if (!unlocked) {

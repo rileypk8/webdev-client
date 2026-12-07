@@ -8,6 +8,7 @@ import QuizResults from "../../QuizResults";
 import { isFaculty, useAccountContext } from "../../../../../account/AccountContext";
 import type { GradedAttempt, Quiz } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
+import QuizError, { quizErrorMessage } from "../../QuizError";
 
 export default function QuizPreview() {
   const { cid, qid } = useParams();
@@ -24,12 +25,12 @@ export default function QuizPreview() {
       .then(setQuiz)
       .catch((e) => {
         console.error("Unable to load quiz", e);
-        setError("Unable to load the quiz.");
+        setError(quizErrorMessage(e));
       });
   }, [quizId]);
 
   if (!isFaculty(currentUser)) return null;
-  if (error) return <p className="rounded bg-red-100 px-3 py-2 text-sm text-red-800">{error}</p>;
+  if (error) return <QuizError courseId={String(cid)} message={error} />;
   if (!quiz) return null;
 
   return (

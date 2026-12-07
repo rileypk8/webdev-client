@@ -7,6 +7,7 @@ import QuestionsEditor from "../../QuestionsEditor";
 import { isFaculty, useAccountContext } from "../../../../../account/AccountContext";
 import { useQuizzesStore, type Quiz } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
+import QuizError, { quizErrorMessage } from "../../QuizError";
 import {
   ASSIGNMENT_GROUPS,
   QUIZ_TYPES,
@@ -40,7 +41,7 @@ export default function QuizEditor() {
       .then(setQuiz)
       .catch((e) => {
         console.error("Unable to load quiz", e);
-        setError("Unable to load the quiz.");
+        setError(quizErrorMessage(e));
       });
   }, [quizId]);
 
@@ -61,7 +62,7 @@ export default function QuizEditor() {
   };
 
   if (!isFaculty(currentUser)) return null;
-  if (error && !quiz) return <p className="rounded bg-red-100 px-3 py-2 text-sm text-red-800">{error}</p>;
+  if (error && !quiz) return <QuizError courseId={courseId} message={error} />;
   if (!quiz) return null;
   const set = (changes: Partial<Quiz>) => setQuiz({ ...quiz, ...changes });
 

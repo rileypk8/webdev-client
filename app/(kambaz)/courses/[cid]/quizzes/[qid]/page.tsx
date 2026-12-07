@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { isFaculty, useAccountContext } from "../../../../account/AccountContext";
 import { useQuizzesStore, type Attempt, type Quiz } from "../../../../store/quizzesStore";
 import QuizResults from "../QuizResults";
+import QuizError, { quizErrorMessage } from "../QuizError";
 import * as client from "../client";
 import {
   ASSIGNMENT_GROUPS,
@@ -42,7 +43,7 @@ export default function QuizDetails() {
       .then(setQuiz)
       .catch((e) => {
         console.error("Unable to load quiz", e);
-        setError("Unable to load the quiz.");
+        setError(quizErrorMessage(e));
       });
   }, [quizId]);
 
@@ -58,7 +59,7 @@ export default function QuizDetails() {
     }
   };
 
-  if (error) return <p className="rounded bg-red-100 px-3 py-2 text-sm text-red-800">{error}</p>;
+  if (error) return <QuizError courseId={courseId} message={error} />;
   if (!quiz) return null;
 
   const base = `/courses/${courseId}/quizzes/${quizId}`;
