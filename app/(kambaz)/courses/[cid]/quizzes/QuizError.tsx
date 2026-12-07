@@ -1,6 +1,10 @@
 import Link from "next/link";
 import axios from "axios";
 
+// the server's reason for a refused change, or the fallback
+export const serverMessage = (e: unknown, fallback: string) =>
+  (axios.isAxiosError(e) && e.response?.data?.message) || fallback;
+
 // message for a failed quiz request, from the status the server returned
 export const quizErrorMessage = (e: unknown) => {
   const status = axios.isAxiosError(e) ? e.response?.status : undefined;

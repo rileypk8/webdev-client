@@ -7,11 +7,13 @@ import QuestionsEditor from "../../QuestionsEditor";
 import { isFaculty, useAccountContext } from "../../../../../account/AccountContext";
 import { useQuizzesStore, type Quiz } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
-import QuizError, { quizErrorMessage } from "../../QuizError";
+import QuizError, { quizErrorMessage, serverMessage } from "../../QuizError";
 import {
   ASSIGNMENT_GROUPS,
   QUIZ_TYPES,
   SHOW_ANSWERS,
+  NEEDS_QUESTION,
+  canPublish,
   fromInputValue,
   toInputValue,
   totalPoints,
@@ -61,7 +63,7 @@ export default function QuizEditor() {
       else router.push(`/courses/${courseId}/quizzes/${quizId}`);
     } catch (e) {
       console.error("Unable to save quiz", e);
-      setError("Unable to save the quiz.");
+      setError(serverMessage(e, "Unable to save the quiz."));
     }
   };
 
@@ -264,7 +266,12 @@ export default function QuizEditor() {
             Update or cancel the open question first.
           </span>
         )}
-        <button type="button" id="wd-quiz-save-publish" disabled={questionOpen} onClick={() => save(true)} className="rounded border px-4 py-2 text-sm disabled:opacity-50">
+        {!questionOpen && !canPublish(quiz) && (
+          <span id="wd-needs-question-hint" className="self-center text-sm text-gray-500">
+            {NEEDS_QUESTION}.
+          </span>
+        )}
+        <button type="button" id="wd-quiz-save-publish" disabled={questionOpen || !canPublish(quiz)} onClick={() => save(true)} className="rounded border px-4 py-2 text-sm disabled:opacity-50">
           Save &amp; Publish
         </button>
         <button type="button" id="wd-quiz-save" disabled={questionOpen} onClick={() => save(false)} className="rounded bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-50">

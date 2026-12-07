@@ -8,6 +8,7 @@ import DeleteQuizDialog from "./DeleteQuizDialog";
 import { isFaculty, useAccountContext } from "../../../account/AccountContext";
 import { useQuizzesStore, type Attempt, type Quiz } from "../../../store/quizzesStore";
 import * as client from "./client";
+import { serverMessage } from "./QuizError";
 
 type SortKey = "title" | "dueDate" | "availableDate";
 
@@ -65,7 +66,7 @@ export default function Quizzes() {
       setError(null);
     } catch (e) {
       console.error("Unable to publish quiz", e);
-      setError("Unable to change the quiz.");
+      setError(serverMessage(e, "Unable to change the quiz."));
     }
   };
 

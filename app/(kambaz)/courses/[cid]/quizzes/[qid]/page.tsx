@@ -6,13 +6,15 @@ import { useParams } from "next/navigation";
 import { canGrade, isFaculty, useAccountContext } from "../../../../account/AccountContext";
 import { useQuizzesStore, type Attempt, type Quiz, type Solutions } from "../../../../store/quizzesStore";
 import QuizResults from "../QuizResults";
-import QuizError, { quizErrorMessage } from "../QuizError";
+import QuizError, { quizErrorMessage, serverMessage } from "../QuizError";
 import * as client from "../client";
 import {
   ASSIGNMENT_GROUPS,
   QUIZ_TYPES,
   SHOW_ANSWERS,
+  NEEDS_QUESTION,
   attemptsAllowed,
+  canPublish,
   availability,
   formatDate,
   totalPoints,
@@ -39,6 +41,7 @@ export default function QuizDetails() {
     solutions: Solutions;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   useEffect(() => {
     if (!currentUser || canGrade(currentUser)) return;
     client.findMyAttempts(quizId).then(setAttempts).catch((e) => console.error("Unable to load attempts", e));
@@ -62,9 +65,10 @@ export default function QuizDetails() {
       const saved = await client.updateQuiz({ ...quiz, published: !quiz.published });
       updateQuiz(saved);
       setQuiz(saved);
+      setActionError(null);
     } catch (e) {
       console.error("Unable to publish quiz", e);
-      setError("Unable to change the quiz.");
+      setActionError(serverMessage(e, "Unable to change the quiz."));
     }
   };
 
@@ -104,9 +108,11 @@ export default function QuizDetails() {
             type="button"
             id="wd-quiz-publish-toggle"
             onClick={onTogglePublish}
+            disabled={!quiz.published && !canPublish(quiz)}
+            title={!quiz.published && !canPublish(quiz) ? NEEDS_QUESTION : undefined}
             className={`rounded border px-3 py-1 text-sm ${
               quiz.published ? "bg-green-700 text-white" : "bg-white"
-            }`}
+            } disabled:cursor-not-allowed disabled:opacity-50`}
           >
             {quiz.published ? "✅ Published" : "🚫 Unpublished"}
           </button>
@@ -123,6 +129,11 @@ export default function QuizDetails() {
             </Link>
           )}
         </div>
+      )}
+      {actionError && (
+        <p id="wd-quiz-action-error" className="mt-3 rounded bg-red-100 px-3 py-2 text-sm text-red-800">
+          {actionError}
+        </p>
       )}
       <h2 className="my-3 text-2xl font-bold">{quiz.title}</h2>
       <div

@@ -71,3 +71,8 @@ export const answerText = (question: Question, answer: string) => {
   if (question.type === "TRUE_FALSE") return answer === "true" ? "True" : "False";
   return answer;
 };
+
+export const NEEDS_QUESTION = "Add a question before publishing this quiz";
+
+// a published quiz needs at least one question
+export const canPublish = (quiz: Quiz) => quiz.questions.length > 0;
