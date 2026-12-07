@@ -207,11 +207,40 @@ export default function QuizEditor() {
             onChange={(e) => set({ accessCode: e.target.value })}
           />
           {label("wd-quiz-one-at-a-time", "One Question at a Time")}
-          {yesNo("wd-quiz-one-at-a-time", "oneQuestionAtATime")}
+          <select
+            id="wd-quiz-one-at-a-time"
+            className={field}
+            value={quiz.oneQuestionAtATime ? "yes" : "no"}
+            onChange={(e) => {
+              const on = e.target.value === "yes";
+              // locking needs one question at a time
+              set({
+                oneQuestionAtATime: on,
+                lockQuestionsAfterAnswering: on && quiz.lockQuestionsAfterAnswering,
+              });
+            }}
+          >
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
           {label("wd-quiz-webcam", "Webcam Required")}
           {yesNo("wd-quiz-webcam", "webcamRequired")}
           {label("wd-quiz-lock", "Lock Questions After Answering")}
-          {yesNo("wd-quiz-lock", "lockQuestionsAfterAnswering")}
+          <div className="flex items-center gap-2">
+            <select
+              id="wd-quiz-lock"
+              className={field}
+              disabled={!quiz.oneQuestionAtATime}
+              value={quiz.lockQuestionsAfterAnswering ? "yes" : "no"}
+              onChange={(e) => set({ lockQuestionsAfterAnswering: e.target.value === "yes" })}
+            >
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
+            {!quiz.oneQuestionAtATime && (
+              <span className="text-xs text-gray-500">Needs One Question at a Time</span>
+            )}
+          </div>
           {label("wd-quiz-due", "Due")}
           {date("wd-quiz-due", "dueDate")}
           {label("wd-quiz-available", "Available from")}

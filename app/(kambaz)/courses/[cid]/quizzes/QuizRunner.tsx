@@ -16,6 +16,8 @@ export default function QuizRunner({
   const [submitting, setSubmitting] = useState(false);
   const questions = quiz.questions;
   const shown = quiz.oneQuestionAtATime ? questions.slice(index, index + 1) : questions;
+  // a locked question can't be revisited once the student moves on
+  const locked = quiz.oneQuestionAtATime && quiz.lockQuestionsAfterAnswering;
 
   const submit = async () => {
     setSubmitting(true);
@@ -34,6 +36,11 @@ export default function QuizRunner({
 
   return (
     <div className="wd-quiz-runner flex flex-col gap-4">
+      {locked && (
+        <p className="wd-lock-note rounded bg-yellow-50 px-3 py-2 text-sm text-yellow-900">
+          Questions lock once you move on: you can&rsquo;t go back to change an answer.
+        </p>
+      )}
       {shown.map((question) => {
         const n = questions.indexOf(question) + 1;
         const set = (value: string) => setAnswers({ ...answers, [question._id]: value });
@@ -84,14 +91,18 @@ export default function QuizRunner({
       })}
       {quiz.oneQuestionAtATime && (
         <div className="flex justify-between">
-          <button
-            type="button"
-            className="rounded border px-3 py-1 text-sm disabled:opacity-50"
-            disabled={index === 0}
-            onClick={() => setIndex(index - 1)}
-          >
-            Previous
-          </button>
+          {locked ? (
+            <span />
+          ) : (
+            <button
+              type="button"
+              className="rounded border px-3 py-1 text-sm disabled:opacity-50"
+              disabled={index === 0}
+              onClick={() => setIndex(index - 1)}
+            >
+              Previous
+            </button>
+          )}
           <button
             type="button"
             className="wd-quiz-next rounded border px-3 py-1 text-sm disabled:opacity-50"
