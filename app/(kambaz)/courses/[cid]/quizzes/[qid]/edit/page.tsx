@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import RichText from "../../RichText";
+import QuestionsEditor from "../../QuestionsEditor";
 import { isFaculty, useAccountContext } from "../../../../../account/AccountContext";
 import { useQuizzesStore, type Quiz } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
@@ -26,6 +27,13 @@ export default function QuizEditor() {
   const updateQuiz = useQuizzesStore((state) => state.updateQuiz);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"details" | "questions">("details");
+  const [questionOpen, setQuestionOpen] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("tab") === "questions") {
+      setTab("questions");
+    }
+  }, []);
   useEffect(() => {
     client
       .findQuizById(quizId)
@@ -90,13 +98,34 @@ export default function QuizEditor() {
         <span>{quiz.published ? "✅ Published" : "🚫 Not Published"}</span>
       </div>
       <div className="mt-2 flex border-b">
-        <span className="border border-b-white px-4 py-2 text-sm">Details</span>
+        {(["details", "questions"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            id={`wd-quiz-tab-${t}`}
+            onClick={() => setTab(t)}
+            className={`px-4 py-2 text-sm capitalize ${
+              tab === t ? "border border-b-white" : "text-red-700"
+            }`}
+          >
+            {t}
+          </button>
+        ))}
       </div>
       {error && (
         <p id="wd-quiz-editor-error" className="mt-3 rounded bg-red-100 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       )}
+      {/* stays mounted on the Details tab so an open question keeps its edits */}
+      <div className={tab === "questions" ? "mt-4" : "hidden"}>
+        <QuestionsEditor
+          questions={quiz.questions}
+          onChange={(questions) => set({ questions })}
+          onEditingChange={setQuestionOpen}
+        />
+      </div>
+      {tab === "details" && (
       <div className="mt-4 flex flex-col gap-3">
         <input
           id="wd-quiz-title"
@@ -187,15 +216,21 @@ export default function QuizEditor() {
           {date("wd-quiz-until", "untilDate")}
         </div>
       </div>
+      )}
       <hr className="my-4" />
       <div className="flex justify-end gap-2">
         <button type="button" id="wd-quiz-cancel" onClick={backToList} className="rounded border px-4 py-2 text-sm">
           Cancel
         </button>
-        <button type="button" id="wd-quiz-save-publish" onClick={() => save(true)} className="rounded border px-4 py-2 text-sm">
+        {questionOpen && (
+          <span id="wd-question-open-hint" className="self-center text-sm text-amber-700">
+            Update or cancel the open question first.
+          </span>
+        )}
+        <button type="button" id="wd-quiz-save-publish" disabled={questionOpen} onClick={() => save(true)} className="rounded border px-4 py-2 text-sm disabled:opacity-50">
           Save &amp; Publish
         </button>
-        <button type="button" id="wd-quiz-save" onClick={() => save(false)} className="rounded bg-red-700 px-4 py-2 text-sm text-white">
+        <button type="button" id="wd-quiz-save" disabled={questionOpen} onClick={() => save(false)} className="rounded bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-50">
           Save
         </button>
       </div>
