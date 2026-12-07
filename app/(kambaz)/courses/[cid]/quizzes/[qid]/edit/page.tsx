@@ -33,6 +33,8 @@ export default function QuizEditor() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"details" | "questions">("details");
   const [questionOpen, setQuestionOpen] = useState(false);
+  // students with a submitted attempt, whose scores a save won't change
+  const [takenBy, setTakenBy] = useState(0);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("tab") === "questions") {
       setTab("questions");
@@ -50,6 +52,12 @@ export default function QuizEditor() {
         setError(quizErrorMessage(e));
       });
   }, [quizId, upsertQuiz]);
+  useEffect(() => {
+    client
+      .findAttemptsForQuiz(quizId)
+      .then(({ students }) => setTakenBy(students.length))
+      .catch((e) => console.error("Unable to load attempts", e));
+  }, [quizId]);
 
   const backToList = () => router.push(`/courses/${courseId}/quizzes`);
   const save = async (publish: boolean) => {
@@ -104,6 +112,12 @@ export default function QuizEditor() {
         <span>Points {totalPoints(quiz)}</span>
         <span>{quiz.published ? "✅ Published" : "🚫 Not Published"}</span>
       </div>
+      {takenBy > 0 && (
+        <p id="wd-quiz-taken-note" className="mt-2 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {takenBy === 1 ? "1 student has" : `${takenBy} students have`} taken this quiz.
+          Changes won&rsquo;t change their scores.
+        </p>
+      )}
       <div className="mt-2 flex border-b">
         {(["details", "questions"] as const).map((t) => (
           <button
