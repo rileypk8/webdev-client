@@ -25,6 +25,10 @@ export const isAdmin = (user: User | null) => user?.role === "ADMIN";
 export const isFaculty = (user: User | null) =>
   user?.role === "FACULTY" || user?.role === "ADMIN";
 
+// graders also include TAs, who can't edit course content
+export const canGrade = (user: User | null) =>
+  isFaculty(user) || user?.role === "TA";
+
 type AccountContextValue = {
   currentUser: User | null;
   setCurrentUser: (user: User | null) => void;

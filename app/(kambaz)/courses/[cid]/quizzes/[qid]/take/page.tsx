@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import QuizRunner from "../../QuizRunner";
-import { isFaculty, useAccountContext } from "../../../../../account/AccountContext";
+import { canGrade, useAccountContext } from "../../../../../account/AccountContext";
 import type { Quiz } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
 import { attemptsAllowed, availability } from "../../quizUtils";
@@ -20,9 +20,9 @@ export default function TakeQuiz() {
   const [started, setStarted] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // faculty preview a quiz instead of taking it
+  // graders preview a quiz instead of taking it
   useEffect(() => {
-    if (isFaculty(currentUser)) router.replace(`${details}/preview`);
+    if (canGrade(currentUser)) router.replace(`${details}/preview`);
   }, [currentUser, details, router]);
   useEffect(() => {
     const load = async () => {
@@ -53,7 +53,7 @@ export default function TakeQuiz() {
   }, [quizId, details, router]);
 
   if (error) return <QuizError courseId={String(cid)} message={error} />;
-  if (!currentUser || isFaculty(currentUser)) return null;
+  if (!currentUser || canGrade(currentUser)) return null;
   if (!quiz) return null;
 
   if (!started) {

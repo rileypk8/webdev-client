@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { isFaculty, useAccountContext } from "../../../../account/AccountContext";
+import { canGrade, isFaculty, useAccountContext } from "../../../../account/AccountContext";
 import { useQuizzesStore, type Attempt, type Quiz, type Solutions } from "../../../../store/quizzesStore";
 import QuizResults from "../QuizResults";
 import QuizError, { quizErrorMessage } from "../QuizError";
@@ -26,6 +26,7 @@ export default function QuizDetails() {
   const quizId = String(qid);
   const { currentUser } = useAccountContext();
   const faculty = isFaculty(currentUser);
+  const grader = canGrade(currentUser);
   const updateQuiz = useQuizzesStore((state) => state.updateQuiz);
   const [quiz, setQuiz] = useState<Quiz | null>(
     () => useQuizzesStore.getState().findQuiz(quizId) ?? null,
@@ -33,7 +34,7 @@ export default function QuizDetails() {
   const [attempts, setAttempts] = useState<{ count: number; latest: Attempt | null; solutions: Solutions } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (!currentUser || isFaculty(currentUser)) return;
+    if (!currentUser || canGrade(currentUser)) return;
     client.findMyAttempts(quizId).then(setAttempts).catch((e) => console.error("Unable to load attempts", e));
   }, [quizId, currentUser]);
   useEffect(() => {
@@ -85,8 +86,9 @@ export default function QuizDetails() {
 
   return (
     <div id="wd-quiz-details" className="max-w-2xl">
-      {faculty && (
+      {grader && (
         <div className="flex justify-end gap-2 border-b pb-3">
+          {faculty && (
           <button
             type="button"
             id="wd-quiz-publish-toggle"
@@ -97,12 +99,18 @@ export default function QuizDetails() {
           >
             {quiz.published ? "✅ Published" : "🚫 Unpublished"}
           </button>
+          )}
+          <Link href={`${base}/grading`} id="wd-grade-attempts" className="rounded border px-3 py-1 text-sm">
+            Grade Attempts
+          </Link>
           <Link href={`${base}/preview`} className="rounded border px-3 py-1 text-sm">
             Preview
           </Link>
-          <Link href={`${base}/edit`} className="rounded border px-3 py-1 text-sm">
-            Edit
-          </Link>
+          {faculty && (
+            <Link href={`${base}/edit`} className="rounded border px-3 py-1 text-sm">
+              Edit
+            </Link>
+          )}
         </div>
       )}
       <h2 className="my-3 text-2xl font-bold">{quiz.title}</h2>
@@ -137,7 +145,7 @@ export default function QuizDetails() {
           </tr>
         </tbody>
       </table>
-      {!faculty && (
+      {!grader && (
         <div className="mt-4 text-center">
           <p className="mb-2 text-sm">
             Attempts: {attempts?.count ?? 0} of {attemptsAllowed(quiz)}
@@ -154,7 +162,7 @@ export default function QuizDetails() {
           </Link>
         </div>
       )}
-      {!faculty && attempts?.latest && (
+      {!grader && attempts?.latest && (
         <div id="wd-last-attempt" className="mt-6">
           <h3 className="mb-2 text-lg font-bold">
             Last Attempt (attempt {attempts.latest.attempt}, {formatDate(attempts.latest.submittedAt)})

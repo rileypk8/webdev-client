@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import QuizRunner from "../../QuizRunner";
 import QuizResults from "../../QuizResults";
-import { isFaculty, useAccountContext } from "../../../../../account/AccountContext";
+import { canGrade, isFaculty, useAccountContext } from "../../../../../account/AccountContext";
 import type { GradedAttempt, Quiz, Solutions } from "../../../../../store/quizzesStore";
 import * as client from "../../client";
 import QuizError, { quizErrorMessage } from "../../QuizError";
@@ -29,7 +29,7 @@ export default function QuizPreview() {
       });
   }, [quizId]);
 
-  if (!isFaculty(currentUser)) return null;
+  if (!canGrade(currentUser)) return null;
   if (error) return <QuizError courseId={String(cid)} message={error} />;
   if (!quiz) return null;
 
@@ -61,6 +61,7 @@ export default function QuizPreview() {
           onSubmit={async (answers) => setResult(await client.previewQuiz(quizId, answers))}
         />
       )}
+      {isFaculty(currentUser) && (
       <Link
         id="wd-edit-quiz"
         href={`/courses/${cid}/quizzes/${quizId}/edit?tab=questions`}
@@ -68,6 +69,7 @@ export default function QuizPreview() {
       >
         ✎ Keep Editing This Quiz
       </Link>
+      )}
     </div>
   );
 }

@@ -66,3 +66,30 @@ export const findMyLatestAttempts = async (courseId: string): Promise<Attempt[]>
   );
   return data;
 };
+
+export type StudentAttempts = {
+  user: { _id: string; username: string; firstName: string; lastName: string };
+  count: number;
+  latest: Attempt;
+};
+
+export const findAttemptsForQuiz = async (
+  quizId: string,
+): Promise<{ students: StudentAttempts[]; solutions: Solutions }> => {
+  const { data } = await withCredentials.get(`${QUIZZES_API}/${quizId}/attempts`);
+  return data;
+};
+
+// null clears the override
+export const setAnswerPoints = async (
+  quizId: string,
+  attemptId: string,
+  questionId: string,
+  points: number | null,
+): Promise<Attempt> => {
+  const { data } = await withCredentials.put(
+    `${QUIZZES_API}/${quizId}/attempts/${attemptId}/answers/${questionId}`,
+    { points },
+  );
+  return data;
+};

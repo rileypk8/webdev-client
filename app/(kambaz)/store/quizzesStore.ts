@@ -53,7 +53,13 @@ export type Attempt = {
   attempt: number;
   submittedAt: string;
   score: number;
-  answers: { question: string; answer: string; correct: boolean }[];
+  answers: {
+    question: string;
+    answer: string;
+    correct: boolean;
+    // a grader's override of the points this answer earned
+    points?: number | null;
+  }[];
 };
 
 export type GradedAttempt = Pick<Attempt, "score" | "answers">;
