@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import axios from "axios";
 import type { Choice, Quiz } from "../../../store/quizzesStore";
 
 const shuffled = <T,>(items: T[]) => {
@@ -14,9 +15,12 @@ const shuffled = <T,>(items: T[]) => {
 
 export default function QuizRunner({
   quiz,
+  deadline,
   onSubmit,
 }: {
   quiz: Quiz;
+  // when the time runs out, from the server; previews time from now
+  deadline?: string | null;
   onSubmit: (answers: Record<string, string>) => Promise<void>;
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -37,8 +41,16 @@ export default function QuizRunner({
   const locked = quiz.oneQuestionAtATime && quiz.lockQuestionsAfterAnswering;
 
   // time limit in minutes; 0 means no limit
-  const [deadline] = useState(() => Date.now() + quiz.timeLimit * 60000);
-  const [remaining, setRemaining] = useState(Math.ceil(quiz.timeLimit * 60));
+  const [end] = useState(() =>
+    deadline
+      ? new Date(deadline).getTime()
+      : quiz.timeLimit > 0
+        ? Date.now() + quiz.timeLimit * 60000
+        : null,
+  );
+  const [remaining, setRemaining] = useState(() =>
+    end ? Math.max(0, Math.ceil((end - Date.now()) / 1000)) : 0,
+  );
   const [timeUp, setTimeUp] = useState(false);
   const submitted = useRef(false);
 
@@ -50,7 +62,10 @@ export default function QuizRunner({
       await onSubmit(answers);
     } catch (e) {
       console.error("Unable to submit quiz", e);
-      setError("Unable to submit the quiz.");
+      setError(
+        (axios.isAxiosError(e) && e.response?.data?.message) ||
+          "Unable to submit the quiz.",
+      );
       submitted.current = false;
       setSubmitting(false);
     }
@@ -61,9 +76,9 @@ export default function QuizRunner({
     submitRef.current = submit;
   });
   useEffect(() => {
-    if (quiz.timeLimit <= 0) return;
+    if (end === null) return;
     const tick = setInterval(() => {
-      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       setRemaining(left);
       if (left === 0) {
         clearInterval(tick);
@@ -72,7 +87,7 @@ export default function QuizRunner({
       }
     }, 500);
     return () => clearInterval(tick);
-  }, [deadline, quiz.timeLimit]);
+  }, [end]);
 
   if (questions.length === 0) {
     return <p className="text-gray-500">This quiz has no questions.</p>;
@@ -80,7 +95,7 @@ export default function QuizRunner({
 
   return (
     <div className="wd-quiz-runner flex flex-col gap-4">
-      {quiz.timeLimit > 0 && (
+      {end !== null && (
         <p
           className={`wd-timer sticky top-0 z-10 rounded border px-3 py-2 text-sm font-semibold ${
             remaining <= 30 ? "border-red-300 bg-red-50 text-red-800" : "bg-white"

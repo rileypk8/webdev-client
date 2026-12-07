@@ -31,7 +31,12 @@ export default function QuizDetails() {
   const [quiz, setQuiz] = useState<Quiz | null>(
     () => useQuizzesStore.getState().findQuiz(quizId) ?? null,
   );
-  const [attempts, setAttempts] = useState<{ count: number; latest: Attempt | null; solutions: Solutions } | null>(null);
+  const [attempts, setAttempts] = useState<{
+    count: number;
+    latest: Attempt | null;
+    inProgress: boolean;
+    solutions: Solutions;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!currentUser || canGrade(currentUser)) return;
@@ -65,7 +70,9 @@ export default function QuizDetails() {
   const base = `/courses/${courseId}/quizzes/${quizId}`;
   const status = availability(quiz);
   const canStart =
-    status.open && quiz.published && (attempts?.count ?? 0) < attemptsAllowed(quiz);
+    status.open &&
+    quiz.published &&
+    (!!attempts?.inProgress || (attempts?.count ?? 0) < attemptsAllowed(quiz));
   const rows: [string, string][] = [
     ["Quiz Type", QUIZ_TYPES[quiz.quizType]],
     ["Points", String(totalPoints(quiz))],
@@ -158,7 +165,7 @@ export default function QuizDetails() {
               canStart ? "" : "pointer-events-none opacity-50"
             }`}
           >
-            Start Quiz
+            {attempts?.inProgress ? "Resume Quiz" : "Start Quiz"}
           </Link>
         </div>
       )}

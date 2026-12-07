@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import QuizRunner from "../../QuizRunner";
 import { canGrade, useAccountContext } from "../../../../../account/AccountContext";
@@ -18,6 +18,17 @@ export default function TakeQuiz() {
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [code, setCode] = useState("");
   const [started, setStarted] = useState(false);
+  const [deadline, setDeadline] = useState<string | null>(null);
+  // the quiz with its questions, from the start of the attempt
+  const begin = useCallback(
+    async (accessCode: string) => {
+      const attempt = await client.startAttempt(quizId, accessCode);
+      setQuiz(attempt.quiz);
+      setDeadline(attempt.deadline);
+      setStarted(true);
+    },
+    [quizId],
+  );
   const [codeError, setCodeError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // graders preview a quiz instead of taking it
@@ -34,23 +45,19 @@ export default function TakeQuiz() {
       if (
         !loaded.published ||
         !availability(loaded).open ||
-        attempts.count >= attemptsAllowed(loaded)
+        (!attempts.inProgress && attempts.count >= attemptsAllowed(loaded))
       ) {
         router.replace(details);
         return;
       }
       setQuiz(loaded);
-      // the server checks the access code and starts the clock
-      if (!loaded.hasAccessCode) {
-        await client.startAttempt(quizId, "");
-        setStarted(true);
-      }
+      if (!loaded.hasAccessCode) await begin("");
     };
     load().catch((e) => {
       console.error("Unable to load quiz", e);
       setError(quizErrorMessage(e));
     });
-  }, [quizId, details, router]);
+  }, [quizId, details, router, begin]);
 
   if (error) return <QuizError courseId={String(cid)} message={error} />;
   if (!currentUser || canGrade(currentUser)) return null;
@@ -77,8 +84,7 @@ export default function TakeQuiz() {
           className="rounded bg-red-700 px-3 py-1 text-sm text-white"
           onClick={async () => {
             try {
-              await client.startAttempt(quizId, code);
-              setStarted(true);
+              await begin(code);
             } catch {
               setCodeError("Wrong access code.");
             }
@@ -96,6 +102,7 @@ export default function TakeQuiz() {
       <div className="my-3" dangerouslySetInnerHTML={{ __html: quiz.description }} />
       <QuizRunner
         quiz={quiz}
+        deadline={deadline}
         onSubmit={async (answers) => {
           await client.submitAttempt(quizId, answers);
           router.push(details);

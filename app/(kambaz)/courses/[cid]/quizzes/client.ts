@@ -40,9 +40,15 @@ export const previewQuiz = async (
   return data;
 };
 
-// the server checks the access code and starts the clock
-export const startAttempt = async (quizId: string, accessCode: string) => {
-  await withCredentials.post(`${QUIZZES_API}/${quizId}/attempts/start`, { accessCode });
+// the server checks the access code, starts or resumes the attempt, and sends the questions
+export const startAttempt = async (
+  quizId: string,
+  accessCode: string,
+): Promise<{ attempt: string; startedAt: string; deadline: string | null; quiz: Quiz }> => {
+  const { data } = await withCredentials.post(`${QUIZZES_API}/${quizId}/attempts/start`, {
+    accessCode,
+  });
+  return data;
 };
 
 export const submitAttempt = async (
@@ -55,7 +61,12 @@ export const submitAttempt = async (
 
 export const findMyAttempts = async (
   quizId: string,
-): Promise<{ count: number; latest: Attempt | null; solutions: Solutions }> => {
+): Promise<{
+  count: number;
+  latest: Attempt | null;
+  inProgress: boolean;
+  solutions: Solutions;
+}> => {
   const { data } = await withCredentials.get(`${QUIZZES_API}/${quizId}/attempts/current`);
   return data;
 };
