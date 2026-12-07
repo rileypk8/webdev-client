@@ -44,6 +44,18 @@ export type Quiz = {
   questions: Question[];
 };
 
+export type Attempt = {
+  _id: string;
+  quiz: string;
+  user: string;
+  attempt: number;
+  submittedAt: string;
+  score: number;
+  answers: { question: string; answer: string; correct: boolean }[];
+};
+
+export type GradedAttempt = Pick<Attempt, "score" | "answers">;
+
 type QuizzesStore = {
   quizzes: Quiz[];
   setQuizzes: (quizzes: Quiz[]) => void;

@@ -1,4 +1,4 @@
-import type { Quiz } from "../../../store/quizzesStore";
+import type { Question, Quiz } from "../../../store/quizzesStore";
 
 export const totalPoints = (quiz: Quiz) =>
   quiz.questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
@@ -59,3 +59,37 @@ export const SHOW_ANSWERS = {
   AFTER_DUE_DATE: "After due date",
   NEVER: "Never",
 } as const;
+
+export const attemptsAllowed = (quiz: Quiz) =>
+  quiz.multipleAttempts ? quiz.howManyAttempts : 1;
+
+// whether a student may see the correct answers after an attempt
+export const canShowCorrect = (quiz: Quiz, attemptsUsed: number, now = new Date()) => {
+  switch (quiz.showCorrectAnswers) {
+    case "IMMEDIATELY":
+      return true;
+    case "AFTER_LAST_ATTEMPT":
+      return attemptsUsed >= attemptsAllowed(quiz);
+    case "AFTER_DUE_DATE":
+      return !!quiz.dueDate && now > new Date(quiz.dueDate);
+    default:
+      return false;
+  }
+};
+
+export const answerText = (question: Question, answer: string) => {
+  if (!answer) return "(no answer)";
+  if (question.type === "MULTIPLE_CHOICE") {
+    return question.choices.find((c) => c._id === answer)?.text ?? answer;
+  }
+  if (question.type === "TRUE_FALSE") return answer === "true" ? "True" : "False";
+  return answer;
+};
+
+export const correctText = (question: Question) => {
+  if (question.type === "MULTIPLE_CHOICE") {
+    return question.choices.filter((c) => c.correct).map((c) => c.text).join(" / ");
+  }
+  if (question.type === "TRUE_FALSE") return question.correctAnswer ? "True" : "False";
+  return question.possibleAnswers.join(" / ");
+};

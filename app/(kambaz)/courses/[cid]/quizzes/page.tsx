@@ -6,7 +6,7 @@ import { IoEllipsisVertical } from "react-icons/io5";
 import QuizItem from "./QuizItem";
 import DeleteQuizDialog from "./DeleteQuizDialog";
 import { isFaculty, useAccountContext } from "../../../account/AccountContext";
-import { useQuizzesStore, type Quiz } from "../../../store/quizzesStore";
+import { useQuizzesStore, type Attempt, type Quiz } from "../../../store/quizzesStore";
 import * as client from "./client";
 
 type SortKey = "title" | "dueDate" | "availableDate";
@@ -26,6 +26,13 @@ export default function Quizzes() {
   const [sortBy, setSortBy] = useState<SortKey>("title");
   const [sortMenu, setSortMenu] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // the signed-in student's last attempt per quiz
+  const [attempts, setAttempts] = useState<Attempt[]>([]);
+
+  useEffect(() => {
+    if (!currentUser || faculty) return;
+    client.findMyLatestAttempts(courseId).then(setAttempts).catch((e) => console.error("Unable to load scores", e));
+  }, [courseId, currentUser, faculty]);
 
   useEffect(() => {
     const load = async () => {
@@ -150,6 +157,7 @@ export default function Quizzes() {
               key={quiz._id}
               quiz={quiz}
               faculty={faculty}
+              attempt={attempts.find((a) => a.quiz === quiz._id)}
               onTogglePublish={() => onTogglePublish(quiz)}
               onDelete={() => setToDelete(quiz)}
             />

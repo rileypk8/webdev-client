@@ -1,0 +1,93 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import QuizRunner from "../../QuizRunner";
+import { isFaculty, useAccountContext } from "../../../../../account/AccountContext";
+import type { Quiz } from "../../../../../store/quizzesStore";
+import * as client from "../../client";
+import { attemptsAllowed, availability } from "../../quizUtils";
+
+export default function TakeQuiz() {
+  const { cid, qid } = useParams();
+  const quizId = String(qid);
+  const details = `/courses/${cid}/quizzes/${quizId}`;
+  const router = useRouter();
+  const { currentUser } = useAccountContext();
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [code, setCode] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
+  const [codeError, setCodeError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const load = async () => {
+      const [loaded, attempts] = await Promise.all([
+        client.findQuizById(quizId),
+        client.findMyAttempts(quizId),
+      ]);
+      // nothing to take: back to the details
+      if (
+        !loaded.published ||
+        !availability(loaded).open ||
+        attempts.count >= attemptsAllowed(loaded)
+      ) {
+        router.replace(details);
+        return;
+      }
+      setQuiz(loaded);
+      setUnlocked(!loaded.accessCode);
+    };
+    load().catch((e) => {
+      console.error("Unable to load quiz", e);
+      setError("Unable to load the quiz.");
+    });
+  }, [quizId, details, router]);
+
+  if (!currentUser || isFaculty(currentUser)) return null;
+  if (error) return <p className="rounded bg-red-100 px-3 py-2 text-sm text-red-800">{error}</p>;
+  if (!quiz) return null;
+
+  if (!unlocked) {
+    return (
+      <div id="wd-quiz-access" className="flex max-w-xs flex-col gap-2">
+        <h2 className="text-xl font-bold">{quiz.title}</h2>
+        <label htmlFor="wd-access-code" className="text-sm font-semibold">
+          Access Code
+        </label>
+        <input
+          id="wd-access-code"
+          type="password"
+          className="rounded border px-2 py-1"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+        />
+        {codeError && <p className="text-sm text-red-700">Wrong access code.</p>}
+        <button
+          type="button"
+          id="wd-access-submit"
+          className="rounded bg-red-700 px-3 py-1 text-sm text-white"
+          onClick={() => {
+            if (code === quiz.accessCode) setUnlocked(true);
+            else setCodeError(true);
+          }}
+        >
+          Start
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div id="wd-quiz-take" className="max-w-2xl">
+      <h2 className="text-2xl font-bold">{quiz.title}</h2>
+      <div className="my-3" dangerouslySetInnerHTML={{ __html: quiz.description }} />
+      <QuizRunner
+        quiz={quiz}
+        onSubmit={async (answers) => {
+          await client.submitAttempt(quizId, answers, code);
+          router.push(details);
+        }}
+      />
+    </div>
+  );
+}

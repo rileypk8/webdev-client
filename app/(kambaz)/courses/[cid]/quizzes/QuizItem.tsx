@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { IoEllipsisVertical } from "react-icons/io5";
-import type { Quiz } from "../../../store/quizzesStore";
+import type { Attempt, Quiz } from "../../../store/quizzesStore";
 import { availability, formatDate, totalPoints } from "./quizUtils";
 
 export default function QuizItem({
   quiz,
   faculty,
+  attempt,
   onTogglePublish,
   onDelete,
 }: {
   quiz: Quiz;
   faculty: boolean;
+  attempt?: Attempt;
   onTogglePublish: () => void;
   onDelete: () => void;
 }) {
@@ -41,6 +43,7 @@ export default function QuizItem({
           <b>{status.label}</b>
           {quiz.dueDate && ` | Due ${formatDate(quiz.dueDate)}`}
           {` | ${totalPoints(quiz)} pts | ${count} Question${count === 1 ? "" : "s"}`}
+          {attempt && ` | Score ${attempt.score} / ${totalPoints(quiz)}`}
         </p>
       </div>
       {faculty && (

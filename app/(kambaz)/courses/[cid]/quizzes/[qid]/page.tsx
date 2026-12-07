@@ -4,13 +4,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { isFaculty, useAccountContext } from "../../../../account/AccountContext";
-import { useQuizzesStore, type Quiz } from "../../../../store/quizzesStore";
+import { useQuizzesStore, type Attempt, type Quiz } from "../../../../store/quizzesStore";
+import QuizResults from "../QuizResults";
 import * as client from "../client";
 import {
   ASSIGNMENT_GROUPS,
   QUIZ_TYPES,
   SHOW_ANSWERS,
+  attemptsAllowed,
   availability,
+  canShowCorrect,
   formatDate,
   totalPoints,
 } from "../quizUtils";
@@ -27,7 +30,12 @@ export default function QuizDetails() {
   const [quiz, setQuiz] = useState<Quiz | null>(
     () => useQuizzesStore.getState().findQuiz(quizId) ?? null,
   );
+  const [attempts, setAttempts] = useState<{ count: number; latest: Attempt | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!currentUser || isFaculty(currentUser)) return;
+    client.findMyAttempts(quizId).then(setAttempts).catch((e) => console.error("Unable to load attempts", e));
+  }, [quizId, currentUser]);
   useEffect(() => {
     client
       .findQuizById(quizId)
@@ -55,6 +63,8 @@ export default function QuizDetails() {
 
   const base = `/courses/${courseId}/quizzes/${quizId}`;
   const status = availability(quiz);
+  const canStart =
+    status.open && quiz.published && (attempts?.count ?? 0) < attemptsAllowed(quiz);
   const rows: [string, string][] = [
     ["Quiz Type", QUIZ_TYPES[quiz.quizType]],
     ["Points", String(totalPoints(quiz))],
@@ -128,15 +138,31 @@ export default function QuizDetails() {
       </table>
       {!faculty && (
         <div className="mt-4 text-center">
+          <p className="mb-2 text-sm">
+            Attempts: {attempts?.count ?? 0} of {attemptsAllowed(quiz)}
+          </p>
           <Link
             href={`${base}/take`}
-            aria-disabled={!status.open || !quiz.published}
+            id="wd-start-quiz"
+            aria-disabled={!canStart}
             className={`rounded bg-red-700 px-4 py-2 text-sm text-white ${
-              status.open && quiz.published ? "" : "pointer-events-none opacity-50"
+              canStart ? "" : "pointer-events-none opacity-50"
             }`}
           >
             Start Quiz
           </Link>
+        </div>
+      )}
+      {!faculty && attempts?.latest && (
+        <div id="wd-last-attempt" className="mt-6">
+          <h3 className="mb-2 text-lg font-bold">
+            Last Attempt (attempt {attempts.latest.attempt}, {formatDate(attempts.latest.submittedAt)})
+          </h3>
+          <QuizResults
+            quiz={quiz}
+            result={attempts.latest}
+            showCorrect={canShowCorrect(quiz, attempts.count)}
+          />
         </div>
       )}
     </div>
