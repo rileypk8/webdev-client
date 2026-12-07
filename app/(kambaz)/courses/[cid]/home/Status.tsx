@@ -1,4 +1,11 @@
+"use client";
+
+import { isFaculty, useAccountContext } from "../../../account/AccountContext";
+
 export default function CourseStatus() {
+  const { currentUser } = useAccountContext();
+  // only faculty change a course
+  if (!isFaculty(currentUser)) return null;
   return (
     <div id="wd-course-status" className="flex flex-col gap-2">
       <h2 className="text-lg font-bold">Course Status</h2>

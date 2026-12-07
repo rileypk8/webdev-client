@@ -14,8 +14,8 @@ export default function CourseCard({
   onToggleEnrollment,
 }: {
   course: Course;
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
   enrolled?: boolean;
   onToggleEnrollment?: () => void;
 }) {
@@ -69,28 +69,32 @@ export default function CourseCard({
               {enrolled ? "Unenroll" : "Enroll"}
             </button>
           )}
-          <button
-            type="button"
-            id="wd-edit-course-click"
-            className="mt-2 ms-2 bg-blue-600 text-white text-sm px-3 py-1 rounded"
-            onClick={(event) => {
-              event.preventDefault();
-              onEdit();
-            }}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            id="wd-delete-course-click"
-            className="mt-2 ms-2 bg-red-700 text-white text-sm px-3 py-1 rounded"
-            onClick={(event) => {
-              event.preventDefault();
-              onDelete();
-            }}
-          >
-            Delete
-          </button>
+          {onEdit && onDelete && (
+            <>
+            <button
+              type="button"
+              id="wd-edit-course-click"
+              className="mt-2 ms-2 bg-blue-600 text-white text-sm px-3 py-1 rounded"
+              onClick={(event) => {
+                event.preventDefault();
+                onEdit();
+              }}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              id="wd-delete-course-click"
+              className="mt-2 ms-2 bg-red-700 text-white text-sm px-3 py-1 rounded"
+              onClick={(event) => {
+                event.preventDefault();
+                onDelete();
+              }}
+            >
+              Delete
+            </button>
+            </>
+          )}
         </div>
       </Link>
     </div>

@@ -1,6 +1,9 @@
+
 import ModuleEditor from "./ModuleEditor";
+import { isFaculty, useAccountContext } from "../../../account/AccountContext";
 
 export default function ModulesControls() {
+  const { currentUser } = useAccountContext();
   return (
     <div id="wd-modules-controls" className="flex gap-2 mb-3">
       <button className="border rounded px-3 py-1 text-sm">Collapse All</button>
@@ -13,7 +16,7 @@ export default function ModulesControls() {
       >
         <option value="publish-all">Publish All</option>
       </select>
-      <ModuleEditor />
+      {isFaculty(currentUser) && <ModuleEditor />}
     </div>
   );
 }
