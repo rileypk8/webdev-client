@@ -208,7 +208,17 @@ export default function QuizRunner({
           id="wd-submit-quiz"
           className="rounded border px-4 py-2 text-sm disabled:opacity-50"
           disabled={submitting}
-          onClick={submit}
+          onClick={() => {
+            const unanswered = questions.filter((q) => !answers[q._id]?.trim()).length;
+            if (
+              unanswered > 0 &&
+              !window.confirm(
+                `${unanswered === 1 ? "1 question is" : `${unanswered} questions are`} unanswered. Submit anyway?`,
+              )
+            )
+              return;
+            submit();
+          }}
         >
           Submit Quiz
         </button>
