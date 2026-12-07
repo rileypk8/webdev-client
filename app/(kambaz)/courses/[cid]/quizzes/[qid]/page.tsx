@@ -1,0 +1,144 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { isFaculty, useAccountContext } from "../../../../account/AccountContext";
+import { useQuizzesStore, type Quiz } from "../../../../store/quizzesStore";
+import * as client from "../client";
+import {
+  ASSIGNMENT_GROUPS,
+  QUIZ_TYPES,
+  SHOW_ANSWERS,
+  availability,
+  formatDate,
+  totalPoints,
+} from "../quizUtils";
+
+const yesNo = (value: boolean) => (value ? "Yes" : "No");
+
+export default function QuizDetails() {
+  const { cid, qid } = useParams();
+  const courseId = String(cid);
+  const quizId = String(qid);
+  const { currentUser } = useAccountContext();
+  const faculty = isFaculty(currentUser);
+  const updateQuiz = useQuizzesStore((state) => state.updateQuiz);
+  const [quiz, setQuiz] = useState<Quiz | null>(
+    () => useQuizzesStore.getState().findQuiz(quizId) ?? null,
+  );
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    client
+      .findQuizById(quizId)
+      .then(setQuiz)
+      .catch((e) => {
+        console.error("Unable to load quiz", e);
+        setError("Unable to load the quiz.");
+      });
+  }, [quizId]);
+
+  const onTogglePublish = async () => {
+    if (!quiz) return;
+    try {
+      const saved = await client.updateQuiz({ ...quiz, published: !quiz.published });
+      updateQuiz(saved);
+      setQuiz(saved);
+    } catch (e) {
+      console.error("Unable to publish quiz", e);
+      setError("Unable to change the quiz.");
+    }
+  };
+
+  if (error) return <p className="rounded bg-red-100 px-3 py-2 text-sm text-red-800">{error}</p>;
+  if (!quiz) return null;
+
+  const base = `/courses/${courseId}/quizzes/${quizId}`;
+  const status = availability(quiz);
+  const rows: [string, string][] = [
+    ["Quiz Type", QUIZ_TYPES[quiz.quizType]],
+    ["Points", String(totalPoints(quiz))],
+    ["Assignment Group", ASSIGNMENT_GROUPS[quiz.assignmentGroup]],
+    ["Shuffle Answers", yesNo(quiz.shuffleAnswers)],
+    ["Time Limit", `${quiz.timeLimit} Minutes`],
+    ["Multiple Attempts", yesNo(quiz.multipleAttempts)],
+    ...(quiz.multipleAttempts
+      ? ([["How Many Attempts", String(quiz.howManyAttempts)]] as [string, string][])
+      : []),
+    ["Show Correct Answers", SHOW_ANSWERS[quiz.showCorrectAnswers]],
+    ["Access Code", quiz.accessCode || "None"],
+    ["One Question at a Time", yesNo(quiz.oneQuestionAtATime)],
+    ["Webcam Required", yesNo(quiz.webcamRequired)],
+    ["Lock Questions After Answering", yesNo(quiz.lockQuestionsAfterAnswering)],
+  ];
+
+  return (
+    <div id="wd-quiz-details" className="max-w-2xl">
+      {faculty && (
+        <div className="flex justify-end gap-2 border-b pb-3">
+          <button
+            type="button"
+            id="wd-quiz-publish-toggle"
+            onClick={onTogglePublish}
+            className={`rounded border px-3 py-1 text-sm ${
+              quiz.published ? "bg-green-700 text-white" : "bg-white"
+            }`}
+          >
+            {quiz.published ? "✅ Published" : "🚫 Unpublished"}
+          </button>
+          <Link href={`${base}/preview`} className="rounded border px-3 py-1 text-sm">
+            Preview
+          </Link>
+          <Link href={`${base}/edit`} className="rounded border px-3 py-1 text-sm">
+            Edit
+          </Link>
+        </div>
+      )}
+      <h2 className="my-3 text-2xl font-bold">{quiz.title}</h2>
+      <div
+        className="mb-3 text-sm"
+        dangerouslySetInnerHTML={{ __html: quiz.description }}
+      />
+      <p className="mb-3 text-sm">
+        <b>{status.label}</b>
+      </p>
+      <dl className="grid grid-cols-[220px_1fr] gap-x-4 gap-y-1 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-right font-semibold">{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <table className="mt-4 w-full border-t text-sm">
+        <thead>
+          <tr className="border-b text-left">
+            <th className="p-2">Due</th>
+            <th className="p-2">Available from</th>
+            <th className="p-2">Until</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-b">
+            <td className="p-2">{formatDate(quiz.dueDate) || "—"}</td>
+            <td className="p-2">{formatDate(quiz.availableDate) || "—"}</td>
+            <td className="p-2">{formatDate(quiz.untilDate) || "—"}</td>
+          </tr>
+        </tbody>
+      </table>
+      {!faculty && (
+        <div className="mt-4 text-center">
+          <Link
+            href={`${base}/take`}
+            aria-disabled={!status.open || !quiz.published}
+            className={`rounded bg-red-700 px-4 py-2 text-sm text-white ${
+              status.open && quiz.published ? "" : "pointer-events-none opacity-50"
+            }`}
+          >
+            Start Quiz
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
