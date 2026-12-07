@@ -10,6 +10,7 @@ export const quizErrorMessage = (e: unknown) => {
   const status = axios.isAxiosError(e) ? e.response?.status : undefined;
   if (status === 404) return "This quiz doesn't exist. It may have been deleted.";
   if (status === 401) return "Sign in to see this quiz.";
+  if (status === 403) return serverMessage(e, "You can't see this quiz.");
   return "Unable to load the quiz.";
 };
 

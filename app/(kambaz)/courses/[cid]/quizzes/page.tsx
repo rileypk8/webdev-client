@@ -43,7 +43,7 @@ export default function Quizzes() {
         setError(null);
       } catch (e) {
         console.error("Unable to load quizzes", e);
-        setError("Unable to load quizzes.");
+        setError(serverMessage(e, "Unable to load quizzes."));
       }
     };
     load();

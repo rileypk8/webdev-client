@@ -44,11 +44,22 @@ export const previewQuiz = async (
 export const startAttempt = async (
   quizId: string,
   accessCode: string,
-): Promise<{ attempt: string; startedAt: string; deadline: string | null; quiz: Quiz }> => {
+): Promise<{
+  attempt: string;
+  startedAt: string;
+  deadline: string | null;
+  answers: Record<string, string>;
+  quiz: Quiz;
+}> => {
   const { data } = await withCredentials.post(`${QUIZZES_API}/${quizId}/attempts/start`, {
     accessCode,
   });
   return data;
+};
+
+// the answers so far, for when the student comes back to the attempt
+export const saveAnswers = async (quizId: string, answers: Record<string, string>) => {
+  await withCredentials.put(`${QUIZZES_API}/${quizId}/attempts/current/answers`, { answers });
 };
 
 export const submitAttempt = async (

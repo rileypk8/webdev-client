@@ -16,15 +16,26 @@ const shuffled = <T,>(items: T[]) => {
 export default function QuizRunner({
   quiz,
   deadline,
+  saved,
+  onAnswersChange,
   onSubmit,
 }: {
   quiz: Quiz;
   // when the time runs out, from the server; previews time from now
   deadline?: string | null;
+  // answers from before the student left the attempt
+  saved?: Record<string, string>;
+  // called shortly after the student stops changing answers
+  onAnswersChange?: (answers: Record<string, string>) => void;
   onSubmit: (answers: Record<string, string>) => Promise<void>;
 }) {
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>(saved ?? {});
+  const [index, setIndex] = useState(() => {
+    if (!saved || !(quiz.oneQuestionAtATime && quiz.lockQuestionsAfterAnswering)) return 0;
+    // locked answers stay behind: pick up at the first unanswered question
+    const next = quiz.questions.findIndex((q) => !(q._id in saved));
+    return next === -1 ? quiz.questions.length - 1 : next;
+  });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const questions = quiz.questions;
@@ -53,6 +64,13 @@ export default function QuizRunner({
   );
   const [timeUp, setTimeUp] = useState(false);
   const submitted = useRef(false);
+
+  const firstAnswers = useRef(answers);
+  useEffect(() => {
+    if (!onAnswersChange || answers === firstAnswers.current) return;
+    const save = setTimeout(() => onAnswersChange(answers), 500);
+    return () => clearTimeout(save);
+  }, [answers, onAnswersChange]);
 
   const submit = async () => {
     if (submitted.current) return;

@@ -21,13 +21,23 @@ export default function TakeQuiz() {
   const [code, setCode] = useState("");
   const [started, setStarted] = useState(false);
   const [deadline, setDeadline] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Record<string, string>>({});
   // the quiz with its questions, from the start of the attempt
   const begin = useCallback(
     async (accessCode: string) => {
       const attempt = await client.startAttempt(quizId, accessCode);
       setQuiz(attempt.quiz);
       setDeadline(attempt.deadline);
+      setSaved(attempt.answers);
       setStarted(true);
+    },
+    [quizId],
+  );
+  const saveAnswers = useCallback(
+    (answers: Record<string, string>) => {
+      client
+        .saveAnswers(quizId, answers)
+        .catch((e) => console.error("Unable to save answers", e));
     },
     [quizId],
   );
@@ -106,6 +116,8 @@ export default function TakeQuiz() {
       <QuizRunner
         quiz={quiz}
         deadline={deadline}
+        saved={saved}
+        onAnswersChange={saveAnswers}
         onSubmit={async (answers) => {
           await client.submitAttempt(quizId, answers);
           router.push(details);
